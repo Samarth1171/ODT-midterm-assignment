@@ -1,0 +1,71 @@
+from machine import Pin, PWM
+import time
+import random
+
+
+trig = Pin(27, Pin.OUT)
+echo = Pin(26, Pin.IN)
+
+led = Pin(25, Pin.OUT)
+
+buzzer = PWM(Pin(4))
+buzzer.freq(1000)
+buzzer.duty(0)
+
+servo = PWM(Pin(21), freq=50)
+
+def set_angle(angle):
+    duty = int((angle / 180) * 102 + 26)
+    servo.duty(duty)
+
+def get_distance():
+    trig.off()
+    time.sleep_us(2)
+    trig.on()
+    time.sleep_us(10)
+    trig.off()
+
+    while echo.value() == 0:
+        pulse_start = time.ticks_us()
+
+    while echo.value() == 1:
+        pulse_end = time.ticks_us()
+
+    duration = time.ticks_diff(pulse_end, pulse_start)
+    distance = (duration * 0.0343) / 2
+    return distance
+
+lid_open = 0
+set_angle(0)   # Closed position
+
+while True:
+
+    distance = get_distance()
+    print("Distance:", distance)
+
+    if distance < 30 and lid_open == 0:
+
+        lid_open = 1
+
+        buzzer.duty(512)
+        time.sleep(1)
+        buzzer.duty(0)
+
+        delay_time = random.uniform(2, 5)
+        print("Opening in:", delay_time, "seconds")
+        time.sleep(delay_time)
+
+        led.on()
+        set_angle(80)
+
+        time.sleep(1)
+
+        set_angle(0)
+        led.off()
+
+        lid_open = 0
+
+        while get_distance() < 35:
+            time.sleep(0.1)
+
+    time.sleep(0.1)
